@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Vesalius Press — Plate &amp; Certificate Verification</title>
+  <style>
+    body { font-family: Georgia, serif; background: #FAF8F5; color: #1A1A1A; margin: 0; padding: 16px; }
+    .card { max-width: 560px; margin: 24px auto; background: #FFF; border: 1px solid #D8D2C5; padding: 28px; }
+    h1 { font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 6px; }
+    .sub { font-size: 13px; color: #666; margin-bottom: 24px; }
+    form { display: flex; gap: 8px; }
+    input { flex: 1; min-width: 0; padding: 10px; border: 1px solid #BDB5A6; font-family: monospace; font-size: 16px; }
+    button { padding: 10px 16px; background: #1A1A1A; color: #FAF8F5; border: none; cursor: pointer; font-size: 15px; }
+    .badge { display: inline-block; padding: 6px 10px; background: #E8F3EC; color: #14532D; font-family: sans-serif; font-size: 12px; font-weight: bold; margin: 20px 0 12px; }
+    .badge.bad { background: #FEE2E2; color: #7F1D1D; }
+    .row { border-top: 1px solid #EEE; padding: 10px 0; font-size: 14px; }
+    .label { font-family: sans-serif; font-size: 11px; text-transform: uppercase; color: #777; display: block; }
+    .btn-pdf { display: inline-block; margin-top: 20px; padding: 12px 18px; background: #1A1A1A; color: #FFF; text-decoration: none; font-family: sans-serif; font-size: 13px; }
+    .foot { max-width: 560px; margin: 0 auto; font-family: sans-serif; font-size: 11px; color: #999; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Vesalius Press</h1>
+    <div class="sub">Official Plate &amp; Certificate of Authenticity Registry</div>
+    <form id="f">
+      <input id="serialInput" placeholder="e.g. VP-01-2026-001" autocomplete="off" autocapitalize="characters" />
+      <button type="submit">Verify</button>
+    </form>
+    <div id="result" aria-live="polite"></div>
+  </div>
+  <p class="foot">Only records shown on vesaliuspress.com are genuine.</p>
+
+  <script>
+    // Every value is inserted with textContent, never innerHTML, so a crafted
+    // ?id= link cannot inject content into this official page.
+    const box = document.getElementById('result');
+    const input = document.getElementById('serialInput');
+
+    function el(tag, cls, text) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text != null) e.textContent = text;
+      return e;
+    }
+    function row(label, value) {
+      const r = el('div', 'row');
+      r.append(el('span', 'label', label), document.createTextNode(value || '—'));
+      return r;
+    }
+
+    async function lookup(serial) {
+      const id = String(serial || '').trim().toUpperCase().slice(0, 40);
+      if (!id) return;
+      input.value = id;
+      box.replaceChildren(el('p', null, 'Checking…'));
+      let db;
+      try {
+        const res = await fetch('plates.json?v=' + Date.now(), { cache: 'no-store' });
+        db = await res.json();
+      } catch (e) {
+        box.replaceChildren(el('p', null, 'The registry could not be reached. Please try again.'));
+        return;
+      }
+      const item = Object.prototype.hasOwnProperty.call(db, id) ? db[id] : null;
+      if (!item) {
+        box.replaceChildren(
+          el('div', 'badge bad', 'UNVERIFIED SERIAL: ' + id),
+          el('p', null, 'No authentic Vesalius Press record matches this code.')
+        );
+        return;
+      }
+      const revoked = /REVOKED|VOID/i.test(item.status || '');
+      const nodes = [
+        el('div', revoked ? 'badge bad' : 'badge', item.status),
+        row('Serial Number', id),
+        row('Title', item.plate),
+        row('Specification', item.dimensions),
+        row('Issued To', item.issued_to),
+        row('Issue Date', item.issue_date),
+        row('Copyright Holder', item.publisher + ' (Cap. 68:02)')
+      ];
+      if (item.certificate_pdf && /^certificates\/[A-Za-z0-9._-]+\.pdf$/.test(item.certificate_pdf)) {
+        const a = el('a', 'btn-pdf', 'Download Signed PDF Certificate');
+        a.href = item.certificate_pdf;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        nodes.push(a);
+      }
+      box.replaceChildren(...nodes);
+    }
+
+    document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); lookup(input.value); });
+    const id = new URLSearchParams(location.search).get('id');
+    if (id) lookup(id);
+  </script>
+</body>
+</html>
