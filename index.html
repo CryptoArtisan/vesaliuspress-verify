@@ -31,6 +31,8 @@
     </form>
     <div id="result" aria-live="polite"></div>
   </div>
+  <p class="foot">Questions, orders or a suspected fake? Contact us:<br>
+    <a href="mailto:info@vesaliuspress.com" style="color:#555">info@vesaliuspress.com</a></p>
   <p class="foot">Only records shown on vesaliuspress.com are genuine.</p>
 
   <script>
@@ -68,7 +70,7 @@
       if (!item) {
         box.replaceChildren(
           el('div', 'badge bad', 'UNVERIFIED SERIAL: ' + id),
-          el('p', null, 'No authentic Vesalius Press record matches this code.')
+          el('p', null, 'No authentic Vesalius Press record matches this code. If you were sold this item as genuine, please email info@vesaliuspress.com.')
         );
         return;
       }
